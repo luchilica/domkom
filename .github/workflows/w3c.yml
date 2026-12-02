@@ -12,8 +12,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          url=$(gh api repos/validator/validator/releases/latest -q '.assets[] | select(.name | test("^vnu.jar_.*zip$")) | .browser_download_url')
-          echo "$url"
+          gh api 'repos/validator/validator/releases?per_page=10' -q '.[] | .tag_name as $t | .assets[] | [$t, .name, .browser_download_url] | @tsv' | head -20
+          url=$(gh api 'repos/validator/validator/releases?per_page=10' -q '[.[].assets[] | select(.name | test("jar.*zip$"))][0].browser_download_url')
+          echo "URL=$url"
           curl -sL "$url" -o vnu.zip
           unzip -q vnu.zip -d vnu
           find vnu -name 'vnu.jar'
