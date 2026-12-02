@@ -8,16 +8,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-      - name: Установка валидатора
-        run: npm install --no-save vnu-jar
+      - name: Загрузка валидатора
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url=$(gh api repos/validator/validator/releases/latest -q '.assets[] | select(.name | test("^vnu.jar_.*zip$")) | .browser_download_url')
+          echo "$url"
+          curl -sL "$url" -o vnu.zip
+          unzip -q vnu.zip -d vnu
+          find vnu -name 'vnu.jar'
       - name: Проверка страниц
         run: |
           set +e
+          jar=$(find vnu -name 'vnu.jar' | head -1)
           for f in index request requests outages tariffs cabinet 404; do
             echo "=== $f.html ==="
-            java -jar "$(node -p "require('vnu-jar')")" --skip-non-html "$f.html" 2>&1
+            java -jar "$jar" --skip-non-html "$f.html" 2>&1
             echo "exit=$?"
           done
