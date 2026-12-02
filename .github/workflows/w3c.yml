@@ -1,0 +1,23 @@
+name: W3C Nu HTML Checker
+
+on:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Установка валидатора
+        run: npm install --no-save vnu-jar
+      - name: Проверка страниц
+        run: |
+          set +e
+          for f in index request requests outages tariffs cabinet 404; do
+            echo "=== $f.html ==="
+            java -jar "$(node -p "require('vnu-jar')")" --skip-non-html "$f.html" 2>&1
+            echo "exit=$?"
+          done
